@@ -1,0 +1,42 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "C:\\Users\\It\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "terminal.integrated.defaultProfile.windows": "PowerShell",
+        "files.autoSave": "onFocusChange"
+    },
+    "launch": {
+        "configurations": [
+            {
+                "name": "Start Web Server",
+                "type": "python",
+                "request": "launch",
+                "module": "uvicorn",
+                "args": [
+                    "backend.main:app",
+                    "--host", "0.0.0.0",
+                    "--port", "8000",
+                    "--reload"
+                ],
+                "cwd": "${workspaceFolder}",
+                "console": "integratedTerminal"
+            }
+        ]
+    },
+    "tasks": {
+        "version": "2.0.0",
+        "tasks": [
+            {
+                "label": "Install Dependencies",
+                "type": "shell",
+                "command": "C:\\Users\\It\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                "args": ["-m", "pip", "install", "-r", "backend/requirements.txt"],
+                "group": "build"
+            }
+        ]
+    }
+}

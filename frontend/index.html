@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PO & Invoice Data Extractor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drop-zone.active { border-color: #3b82f6; background-color: #eff6ff; }
+        .progress-bar { transition: width 0.3s ease; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse-dot { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="mb-8 fade-in">
+            <h1 class="text-3xl font-bold text-gray-900">PO & Invoice Data Extractor</h1>
+            <p class="text-gray-600 mt-1">Upload PO and Invoice PDF folders to extract matched data into Excel</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 fade-in">
+            <!-- PO Folder Upload -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                        </svg>
+                        Purchase Order Folder
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">Upload a ZIP file containing PO PDFs</p>
+                    
+                    <div id="poDropZone" class="drop-zone border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-400 transition-colors" ondragover="handleDragOver(event, 'po')" ondragleave="handleDragLeave(event, 'po')" ondrop="handleDrop(event, 'po')">
+                        <input type="file" id="poFileInput" accept=".zip" class="hidden" onchange="handleFileSelect(event, 'po')">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-gray-600 mb-1">Drag & drop ZIP file here</p>
+                        <p class="text-sm text-gray-400">or click to browse</p>
+                        <p class="text-xs text-gray-400 mt-2">Max 100MB</p>
+                    </div>
+                    
+                    <div id="poFileInfo" class="hidden mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                <span id="poFileName" class="text-sm font-medium text-green-800"></span>
+                            </div>
+                            <button onclick="removeFile('po')" class="text-green-600 hover:text-green-800 text-sm">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Folder Upload -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Invoice Folder
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">Upload a ZIP file containing Invoice PDFs</p>
+                    
+                    <div id="invDropZone" class="drop-zone border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-green-400 transition-colors" ondragover="handleDragOver(event, 'inv')" ondragleave="handleDragLeave(event, 'inv')" ondrop="handleDrop(event, 'inv')">
+                        <input type="file" id="invFileInput" accept=".zip" class="hidden" onchange="handleFileSelect(event, 'inv')">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-gray-600 mb-1">Drag & drop ZIP file here</p>
+                        <p class="text-sm text-gray-400">or click to browse</p>
+                        <p class="text-xs text-gray-400 mt-2">Max 100MB</p>
+                    </div>
+                    
+                    <div id="invFileInfo" class="hidden mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                <span id="invFileName" class="text-sm font-medium text-green-800"></span>
+                            </div>
+                            <button onclick="removeFile('inv')" class="text-green-600 hover:text-green-800 text-sm">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mixed Folder Upload -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                        </svg>
+                        Mixed Folder (Optional)
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">Upload a ZIP with both PO & Invoice PDFs (auto-detected)</p>
+                    
+                    <div id="mixedDropZone" class="drop-zone border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-purple-400 transition-colors" ondragover="handleDragOver(event, 'mixed')" ondragleave="handleDragLeave(event, 'mixed')" ondrop="handleDrop(event, 'mixed')">
+                        <input type="file" id="mixedFileInput" accept=".zip" class="hidden" onchange="handleFileSelect(event, 'mixed')">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-gray-600 mb-1">Drag & drop ZIP file here</p>
+                        <p class="text-sm text-gray-400">or click to browse</p>
+                        <p class="text-xs text-gray-400 mt-2">Max 100MB</p>
+                    </div>
+                    
+                    <div id="mixedFileInfo" class="hidden mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                <span id="mixedFileName" class="text-sm font-medium text-green-800"></span>
+                            </div>
+                            <button onclick="removeFile('mixed')" class="text-green-600 hover:text-green-800 text-sm">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <section class="mb-8 fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Ready to Extract</h3>
+                        <p class="text-sm text-gray-500 mt-1">Click start to process all uploaded folders</p>
+                    </div>
+                    <button id="startBtn" onclick="startExtraction()" class="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2" disabled>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span>Start Extraction</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section id="progressSection" class="hidden mb-8 fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Processing...</h3>
+                    <span id="progressPercent" class="text-sm font-medium text-blue-600">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3 mb-4">
+                    <div id="progressBar" class="progress-bar bg-blue-600 h-3 rounded-full" style="width: 0%"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-sm">
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <p class="text-gray-500">Total Files</p>
+                        <p id="statTotal" class="font-semibold text-gray-900">0</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <p class="text-gray-500">Processed</p>
+                        <p id="statProcessed" class="font-semibold text-gray-900">0</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <p class="text-gray-500">PO Files</p>
+                        <p id="statPO" class="font-semibold text-gray-900">0</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <p class="text-gray-500">Invoice Files</p>
+                        <p id="statInv" class="font-semibold text-gray-900">0</p>
+                    </div>
+                </div>
+                <p id="progressMessage" class="text-sm text-gray-600 mt-4 flex items-center gap-2">
+                    <span class="pulse-dot w-2 h-2 bg-blue-600 rounded-full"></span>
+                    <span>Initializing...</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="hidden fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Extraction Complete</h3>
+                    <div class="flex gap-3">
+                        <button id="downloadBtn" onclick="downloadResult()" class="px-5 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>Download Excel</span>
+                        </button>
+                        <button onclick="resetUI()" class="px-5 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors">Process More</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div class="p-4 bg-green-50 border border-green-200 rounded-lg">
+                        <p class="text-sm text-green-700">Matched Pairs</p>
+                        <p id="resultMatched" class="text-2xl font-bold text-green-800">0</p>
+                    </div>
+                    <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                        <p class="text-sm text-blue-700">PO Files</p>
+                        <p id="resultPO" class="text-2xl font-bold text-blue-800">0</p>
+                    </div>
+                    <div class="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                        <p class="text-sm text-purple-700">Invoice Files</p>
+                        <p id="resultInv" class="text-2xl font-bold text-purple-800">0</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <p class="text-sm text-gray-700">Total Rows</p>
+                        <p id="resultRows" class="text-2xl font-bold text-gray-800">0</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Section -->
+        <section id="errorSection" class="hidden fade-in">
+            <div class="bg-red-50 border border-red-200 rounded-xl p-6">
+                <div class="flex items-center gap-3">
+                    <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <div>
+                        <h3 class="text-lg font-semibold text-red-800">Extraction Failed</h3>
+                        <p id="errorMessage" class="text-red-700 mt-1"></p>
+                    </div>
+                </div>
+                <button onclick="resetUI()" class="mt-4 px-5 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition-colors">Try Again</button>
+            </div>
+        </section>
+
+        <!-- Info Section -->
+        <section class="mt-10 fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">How it works</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                    <div class="p-4 bg-blue-50 rounded-lg">
+                        <h4 class="font-medium text-blue-800 mb-2 flex items-center gap-2">
+                            <span class="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs">1</span>
+                            Upload Folders
+                        </h4>
+                        <p class="text-blue-700">Upload ZIP files containing PO PDFs and/or Invoice PDFs. You can use separate folders or a single mixed folder.</p>
+                    </div>
+                    <div class="p-4 bg-green-50 rounded-lg">
+                        <h4 class="font-medium text-green-800 mb-2 flex items-center gap-2">
+                            <span class="w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs">2</span>
+                            Auto-Extract & Match
+                        </h4>
+                        <p class="text-green-700">System extracts data from each PDF and matches POs with Invoices using Order Number as the primary key.</p>
+                    </div>
+                    <div class="p-4 bg-purple-50 rounded-lg">
+                        <h4 class="font-medium text-purple-800 mb-2 flex items-center gap-2">
+                            <span class="w-6 h-6 bg-purple-600 text-white rounded-full flex items-center justify-center text-xs">3</span>
+                            Download Excel
+                        </h4>
+                        <p class="text-purple-700">Get a structured Excel file with all 24 columns populated from both documents, ready for your workflow.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // State
+        let currentJobId = null;
+        let statusPollInterval = null;
+        const files = { po: null, inv: null, mixed: null };
+
+        // Drop zone handlers
+        function handleDragOver(e, type) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById(`${type}DropZone`).classList.add('active');
+        }
+
+        function handleDragLeave(e, type) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById(`${type}DropZone`).classList.remove('active');
+        }
+
+        function handleDrop(e, type) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById(`${type}DropZone`).classList.remove('active');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.zip')) {
+                selectFile(type, file);
+            } else {
+                alert('Please upload a ZIP file');
+            }
+        }
+
+        function handleFileSelect(e, type) {
+            const file = e.target.files[0];
+            if (file) {
+                selectFile(type, file);
+            }
+        }
+
+        function selectFile(type, file) {
+            if (file.size > 100 * 1024 * 1024) {
+                alert('File size exceeds 100MB limit');
+                return;
+            }
+            
+            files[type] = file;
+            document.getElementById(`${type}FileName`).textContent = file.name;
+            document.getElementById(`${type}DropZone`).classList.add('hidden');
+            document.getElementById(`${type}FileInfo`).classList.remove('hidden');
+            checkStartButton();
+        }
+
+        function removeFile(type) {
+            files[type] = null;
+            document.getElementById(`${type}FileInput`).value = '';
+            document.getElementById(`${type}DropZone`).classList.remove('hidden');
+            document.getElementById(`${type}FileInfo`).classList.add('hidden');
+            checkStartButton();
+        }
+
+        function checkStartButton() {
+            const hasFiles = files.po || files.inv || files.mixed;
+            document.getElementById('startBtn').disabled = !hasFiles;
+        }
+
+        // Start extraction
+        async function startExtraction() {
+            const formData = new FormData();
+            
+            if (files.po) formData.append('po_folder', files.po);
+            if (files.inv) formData.append('invoice_folder', files.inv);
+            if (files.mixed) formData.append('mixed_folder', files.mixed);
+            
+            if (!files.po && !files.inv && !files.mixed) {
+                alert('Please upload at least one folder');
+                return;
+            }
+
+            // Show progress section
+            document.getElementById('progressSection').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('startBtn').innerHTML = `
+                <svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Uploading...</span>
+            `;
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Upload failed');
+                }
+                
+                currentJobId = data.job_id;
+                startStatusPolling();
+                
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        // Poll status
+        function startStatusPolling() {
+            document.getElementById('startBtn').innerHTML = `
+                <svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Processing...</span>
+            `;
+            
+            statusPollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/status/${currentJobId}`);
+                    const data = await response.json();
+                    
+                    updateProgress(data);
+                    
+                    if (data.status === 'completed') {
+                        clearInterval(statusPollInterval);
+                        showResults(data);
+                    } else if (data.status === 'failed') {
+                        clearInterval(statusPollInterval);
+                        showError(data.message);
+                    }
+                } catch (error) {
+                    console.error('Status check failed:', error);
+                }
+            }, 2000);
+        }
+
+        function updateProgress(data) {
+            const total = data.total_files || 1;
+            const processed = data.processed_files || 0;
+            const percent = Math.min(Math.round((processed / total) * 100), 100);
+            
+            document.getElementById('progressBar').style.width = `${percent}%`;
+            document.getElementById('progressPercent').textContent = `${percent}%`;
+            document.getElementById('statTotal').textContent = data.total_files || 0;
+            document.getElementById('statProcessed').textContent = data.processed_files || 0;
+            document.getElementById('statPO').textContent = data.po_count || 0;
+            document.getElementById('statInv').textContent = data.invoice_count || 0;
+            document.getElementById('progressMessage').innerHTML = `
+                <span class="pulse-dot w-2 h-2 bg-blue-600 rounded-full"></span>
+                <span>${data.message}</span>
+            `;
+        }
+
+        function showResults(data) {
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('resultsSection').classList.remove('hidden');
+            
+            document.getElementById('resultMatched').textContent = data.matched_count || 0;
+            document.getElementById('resultPO').textContent = data.po_count || 0;
+            document.getElementById('resultInv').textContent = data.invoice_count || 0;
+            document.getElementById('resultRows').textContent = (data.matched_count || 0) + (data.po_count || 0) + (data.invoice_count || 0) - (data.matched_count || 0);
+        }
+
+        function showError(message) {
+            clearInterval(statusPollInterval);
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').innerHTML = `
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                <span>Start Extraction</span>
+            `;
+        }
+
+        async function downloadResult() {
+            if (!currentJobId) return;
+            
+            try {
+                const response = await fetch(`/api/download/${currentJobId}`);
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Download failed');
+                }
+                
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `extracted_data_${currentJobId}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+            } catch (error) {
+                alert('Download failed: ' + error.message);
+            }
+        }
+
+        function resetUI() {
+            clearInterval(statusPollInterval);
+            currentJobId = null;
+            files.po = null;
+            files.inv = null;
+            files.mixed = null;
+            
+            ['po', 'inv', 'mixed'].forEach(type => {
+                document.getElementById(`${type}FileInput`).value = '';
+                document.getElementById(`${type}DropZone`).classList.remove('hidden');
+                document.getElementById(`${type}FileInfo`).classList.add('hidden');
+            });
+            
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('startBtn').innerHTML = `
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                <span>Start Extraction</span>
+            `;
+            
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressPercent').textContent = '0%';
+        }
+
+        // Click to open file dialog
+        ['po', 'inv', 'mixed'].forEach(type => {
+            document.getElementById(`${type}DropZone`).addEventListener('click', () => {
+                document.getElementById(`${type}FileInput`).click();
+            });
+        });
+    </script>
+</body>
+</html>
