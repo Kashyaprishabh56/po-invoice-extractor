@@ -46,6 +46,11 @@ test_po_user/
 test_inv_user/
 debug_*.py
 
+# Sample/Input PDF files (add your own)
+*.pdf
+PO/
+Invoice/
+
 # Logs
 *.log
 
