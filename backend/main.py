@@ -55,7 +55,7 @@ EXCEL_HEADERS = [
     "State (Shipping)", "City (Shipping)", "Customer Name", "GST Number",
     "CONTACT NO.", "EMAIL ID", "BILLING ADDRESS", "DELIVERY ADDRESS",
     "PINCODE", "CATEGORY", "Qty", "MRP", "PRODUCT", "SKU",
-    "SALE PRICE", "PO Price", "PO Number", "PO Date",
+    "SALE PRICE", "PO Price", "Total PO Amount", "PO Number", "PO Date",
     "Customer Invoice Number", "Customer Invoice Date"
 ]
 
@@ -792,6 +792,9 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     # Customer Name = Bill To name from Invoice
     customer_name = bill_name
     
+    # Total PO Amount - sum of all line items from PO (same for all rows)
+    total_po_amount = f"{po.get('po_total_amount', 0):.2f}" if po.get('po_total_amount', 0) > 0 else ""
+    
     return {
         "Dealer Invoice No.": invoice_number,
         "Order Date": order_date,
@@ -813,6 +816,7 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
         "SKU": sku,
         "SALE PRICE": sale_price,
         "PO Price": po_price,
+        "Total PO Amount": total_po_amount,
         "PO Number": po_number,
         "PO Date": po_date,
         "Customer Invoice Number": invoice_number,
