@@ -1012,9 +1012,7 @@ def process_job(job_id: str, po_folder: Optional[Path], invoice_folder: Optional
                     rows.append(row)
         
         # Create DataFrame with explicit column order to ensure correct column mapping
-        df = pd.DataFrame(rows)
-        # Ensure column order matches EXCEL_HEADERS exactly
-        df = df.reindex(columns=EXCEL_HEADERS)
+        df = pd.DataFrame(rows, columns=EXCEL_HEADERS)
         
         output_file = OUTPUT_DIR / f"extraction_{job_id}.xlsx"
         df.to_excel(output_file, index=False)
