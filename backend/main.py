@@ -543,10 +543,24 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
             amount = parse_amount(item.get("amount", ""))
             po_total_amount += igst + amount
         
-        # Also try to extract from text
-        total_match = re.search(r'Total\s+Rs\.?\s*([\d,]+\.?\d*)', full_text, re.IGNORECASE)
-        if total_match and po_total_amount == 0:
-            po_total_amount = parse_amount(total_match.group(1))
+        # Also try to extract from text - multiple patterns for different PDF formats
+        if po_total_amount == 0:
+            # Pattern 1: "Total Rs.XXXX" or "Total XXXX"
+            total_match = re.search(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE)
+            if total_match:
+                po_total_amount = parse_amount(total_match.group(1))
+        
+        if po_total_amount == 0:
+            # Pattern 2: "Total Rs.XXXX.XX" with more context
+            total_match = re.search(r'Total\s+Rs\.?\s*([\d,]+\.\d{2})', full_text, re.IGNORECASE)
+            if total_match:
+                po_total_amount = parse_amount(total_match.group(1))
+        
+        if po_total_amount == 0:
+            # Pattern 3: Last occurrence of "Total" with amount
+            total_matches = list(re.finditer(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE))
+            if total_matches:
+                po_total_amount = parse_amount(total_matches[-1].group(1))
         
         return {
             "type": "PO",
