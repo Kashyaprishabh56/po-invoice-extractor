@@ -564,11 +564,23 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
                 po_total_amount = parse_amount(total_match.group(1))
         
         if po_total_amount == 0:
-            # Fallback: Last "Total" not preceded by "Sub" in the last 200 chars
+            # Fallback: Last "Total" not preceded by "Sub" in the last 300 chars
             last_part = full_text[-300:] if len(full_text) > 300 else full_text
             total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', last_part, re.IGNORECASE))
             if total_matches:
                 po_total_amount = parse_amount(total_matches[-1].group(1))
+        
+        if po_total_amount == 0:
+            # Last resort: any Total in the last 500 chars not Sub Total
+            last_part = full_text[-500:] if len(full_text) > 500 else full_text
+            total_matches = list(re.finditer(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', last_part, re.IGNORECASE))
+            if total_matches:
+                # Filter out "Sub Total" matches
+                for m in reversed(total_matches):
+                    context = last_part[max(0, m.start()-10):m.start()]
+                    if 'Sub' not in context:
+                        po_total_amount = parse_amount(m.group(1))
+                        break
         
         return {
             "type": "PO",
