@@ -543,24 +543,30 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
             amount = parse_amount(item.get("amount", ""))
             po_total_amount += igst + amount
         
-        # Also try to extract from text - multiple patterns for different PDF formats
+        # Also try to extract from text - look for document total after IGST
         if po_total_amount == 0:
-            # Pattern: Match "Total" (not "Sub Total") followed by amount
-            # Use negative lookbehind to exclude "Sub Total"
-            total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE))
-            if total_matches:
-                # Use the last match (document total is typically at the end)
-                po_total_amount = parse_amount(total_matches[-1].group(1))
+            # Pattern: "IGST X,XXX.XX Total X,XXX.XX" - document total comes after IGST
+            total_match = re.search(r'IGST\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)\s+Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE)
+            if total_match:
+                # Second group is the document total after IGST
+                po_total_amount = parse_amount(total_match.group(2))
         
         if po_total_amount == 0:
-            # Fallback: try with "Rs." prefix
-            total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+Rs\.?\s*([\d,]+\.?\d*)', full_text, re.IGNORECASE))
-            if total_matches:
-                po_total_amount = parse_amount(total_matches[-1].group(1))
+            # Fallback: Match "Total X,XXX.XX" after "IGST" and before "Please" or end
+            total_match = re.search(r'IGST\s+(?:Rs\.?\s*)?[\d,]+\.?\d*\s+Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE)
+            if total_match:
+                po_total_amount = parse_amount(total_match.group(1))
         
         if po_total_amount == 0:
-            # Fallback: any "Total" not preceded by "Sub" 
-            total_matches = list(re.finditer(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE))
+            # Fallback: Match "Total X,XXX.XX" near "words" or "Rupees Only"
+            total_match = re.search(r'(?:words|Rupees\s+Only).*?Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE | re.DOTALL)
+            if total_match:
+                po_total_amount = parse_amount(total_match.group(1))
+        
+        if po_total_amount == 0:
+            # Fallback: Last "Total" not preceded by "Sub" in the last 200 chars
+            last_part = full_text[-300:] if len(full_text) > 300 else full_text
+            total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', last_part, re.IGNORECASE))
             if total_matches:
                 po_total_amount = parse_amount(total_matches[-1].group(1))
         
