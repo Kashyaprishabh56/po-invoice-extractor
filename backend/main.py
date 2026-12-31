@@ -775,10 +775,9 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     mrp = inv_item.get("mrp", "")
     hsn = inv_item.get("hsn", "") or po_item.get("hsn", "")
     
-    # PO Price = IGST + Amount from PO line item (no Rs. prefix)
-    po_igst = parse_amount(po_item.get("igst", ""))
-    po_amount = parse_amount(po_item.get("amount", ""))
-    po_price = f"{po_igst + po_amount:.2f}" if (po_igst + po_amount) > 0 else ""
+    # PO Price = document-level total from PO (same for all line items)
+    po_total = po.get("po_total_amount", 0)
+    po_price = f"{po_total:.2f}" if po_total > 0 else ""
     
     # Sale Price = IGST + Amount from Invoice line item (no Rs. prefix)
     inv_igst = parse_amount(inv_item.get("igst", ""))
@@ -786,8 +785,6 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     sale_price = f"{inv_igst + inv_amount:.2f}" if (inv_igst + inv_amount) > 0 else ""
     
     # If no line item data, fall back to document totals
-    if not po_price and po.get("po_total_amount", 0) > 0:
-        po_price = f"{po['po_total_amount']:.2f}"
     if not sale_price and inv.get("inv_total_amount", 0) > 0:
         sale_price = f"{inv['inv_total_amount']:.2f}"
     
