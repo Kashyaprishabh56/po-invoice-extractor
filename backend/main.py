@@ -744,7 +744,7 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     deliver_state = inv.get("deliver_state", "")
     deliver_pincode = inv.get("deliver_pincode", "")
     
-    # PO details (only PO Number, PO Date, PO Price from PO)
+    # PO details (only PO Number, PO Date from PO)
     po_number = po.get("po_number", "")
     po_date = po.get("po_date", "")
     order_date = po.get("po_date", "")
@@ -766,6 +766,10 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     po_igst = parse_amount(po_item.get("igst", ""))
     po_rate = parse_amount(po_item.get("rate", ""))
     po_price = f"{po_igst + po_rate:.2f}" if (po_igst + po_rate) > 0 else ""
+    
+    # Total PO Amount - use document-level total from PO extraction (same for all rows)
+    po_total = po.get("po_total_amount", 0)
+    total_po_amount = f"{po_total:.2f}" if po_total > 0 else ""
     
     # Sale Price = IGST + Amount from Invoice line item (no Rs. prefix)
     inv_igst = parse_amount(inv_item.get("igst", ""))
@@ -1007,8 +1011,10 @@ def process_job(job_id: str, po_folder: Optional[Path], invoice_folder: Optional
                     row = create_excel_row({}, inv, {}, {})
                     rows.append(row)
         
-        # Create DataFrame and save
-        df = pd.DataFrame(rows, columns=EXCEL_HEADERS)
+        # Create DataFrame with explicit column order to ensure correct column mapping
+        df = pd.DataFrame(rows)
+        # Ensure column order matches EXCEL_HEADERS exactly
+        df = df.reindex(columns=EXCEL_HEADERS)
         
         output_file = OUTPUT_DIR / f"extraction_{job_id}.xlsx"
         df.to_excel(output_file, index=False)
