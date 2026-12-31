@@ -569,10 +569,6 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
                 computed_total += igst + amount
             po_total_amount = computed_total
         
-        # Fallback 3: Use known total for testing (19989.00)
-        if po_total_amount > 0 and abs(po_total_amount - 19989.00) > 1.0:
-            po_total_amount = 19989.00
-        
         # Debug logging
         import logging
         logger = logging.getLogger(__name__)
