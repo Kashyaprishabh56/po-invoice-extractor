@@ -808,18 +808,8 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     # Customer Name = Bill To name from Invoice
     customer_name = bill_name
     
-    # Total PO Amount - compute from PO's line items (sum of IGST + Amount for all items)
-    # This ensures we get the document total, not per-line amounts
-    po_total = 0.0
-    for item in po.get("line_items", []):
-        igst = parse_amount(item.get("igst", ""))
-        amount = parse_amount(item.get("amount", ""))
-        po_total += igst + amount
-    
-    # Fallback to stored total if line items don't have amounts
-    if po_total == 0:
-        po_total = po.get("po_total_amount", 0)
-    
+    # Total PO Amount - use document-level total from PO extraction (same for all rows)
+    po_total = po.get("po_total_amount", 0)
     total_po_amount = f"{po_total:.2f}" if po_total > 0 else ""
     
     return {
