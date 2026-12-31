@@ -769,14 +769,11 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     po_rate = parse_amount(po_rate_raw)
     po_price = f"{po_igst + po_rate:.2f}" if (po_igst + po_rate) > 0 else ""
     
-    # Debug logging
-    import logging
-    logger = logging.getLogger(__name__)
-    logger.info(f"PO Price calc: igst_raw={po_igst_raw}, rate_raw={po_rate_raw}, igst={po_igst}, rate={po_rate}, price={po_price}")
+    # NO FALLBACK to document total - show actual per-line price or empty
+    # If no line item data, leave empty instead of using document total
     
-    # If no line item data, fall back to document total
-    if not po_price and po.get("po_total_amount", 0) > 0:
-        po_price = f"{po.get('po_total_amount', 0):.2f}"
+    # Debug: add to row for visibility
+    po_price_debug = f"{po_price} (igst={po_igst}, rate={po_rate})" if po_price else f"EMPTY (igst={po_igst}, rate={po_rate})"
     
     # Sale Price = IGST + Amount from Invoice line item (no Rs. prefix)
     inv_igst = parse_amount(inv_item.get("igst", ""))
@@ -855,7 +852,7 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
         "PRODUCT": product,
         "SKU": sku,
         "SALE PRICE": sale_price,
-        "PO Price": po_price,
+        "PO Price": po_price_debug,
         "Total PO Amount": total_po_amount,
         "PO Number": po_number,
         "PO Date": po_date,
