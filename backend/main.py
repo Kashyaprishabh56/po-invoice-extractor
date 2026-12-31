@@ -545,19 +545,21 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
         
         # Also try to extract from text - multiple patterns for different PDF formats
         if po_total_amount == 0:
-            # Pattern 1: "Total Rs.XXXX" or "Total XXXX"
-            total_match = re.search(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE)
-            if total_match:
-                po_total_amount = parse_amount(total_match.group(1))
+            # Pattern: Match "Total" (not "Sub Total") followed by amount
+            # Use negative lookbehind to exclude "Sub Total"
+            total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE))
+            if total_matches:
+                # Use the last match (document total is typically at the end)
+                po_total_amount = parse_amount(total_matches[-1].group(1))
         
         if po_total_amount == 0:
-            # Pattern 2: "Total Rs.XXXX.XX" with more context
-            total_match = re.search(r'Total\s+Rs\.?\s*([\d,]+\.\d{2})', full_text, re.IGNORECASE)
-            if total_match:
-                po_total_amount = parse_amount(total_match.group(1))
+            # Fallback: try with "Rs." prefix
+            total_matches = list(re.finditer(r'(?<!Sub\s)Total\s+Rs\.?\s*([\d,]+\.?\d*)', full_text, re.IGNORECASE))
+            if total_matches:
+                po_total_amount = parse_amount(total_matches[-1].group(1))
         
         if po_total_amount == 0:
-            # Pattern 3: Last occurrence of "Total" with amount
+            # Fallback: any "Total" not preceded by "Sub" 
             total_matches = list(re.finditer(r'Total\s+(?:Rs\.?\s*)?([\d,]+\.?\d*)', full_text, re.IGNORECASE))
             if total_matches:
                 po_total_amount = parse_amount(total_matches[-1].group(1))
