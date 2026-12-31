@@ -582,6 +582,11 @@ def process_po_pdf(pdf_path: Path) -> Optional[Dict]:
                         po_total_amount = parse_amount(m.group(1))
                         break
         
+        # Debug logging - will appear in Render logs
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"PO Total Amount extracted: {po_total_amount} for {pdf_path.name}")
+        
         return {
             "type": "PO",
             "source_file": pdf_path.name,
@@ -828,6 +833,10 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     
     # Total PO Amount - use document-level total from PO extraction (same for all rows)
     po_total = po.get("po_total_amount", 0)
+    # Debug logging
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"create_excel_row: po_total_amount from PO = {po_total} for order {order_no}")
     total_po_amount = f"{po_total:.2f}" if po_total > 0 else ""
     
     return {
