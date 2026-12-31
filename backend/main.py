@@ -763,14 +763,16 @@ def create_excel_row(po: Dict, inv: Dict, po_item: Dict, inv_item: Dict) -> Dict
     hsn = inv_item.get("hsn", "") or po_item.get("hsn", "")
     
     # PO Price = IGST + Rate from PO line item (per-line item price)
-    po_igst = parse_amount(po_item.get("igst", ""))
-    po_rate = parse_amount(po_item.get("rate", ""))
+    po_igst_raw = po_item.get("igst", "")
+    po_rate_raw = po_item.get("rate", "")
+    po_igst = parse_amount(po_igst_raw)
+    po_rate = parse_amount(po_rate_raw)
     po_price = f"{po_igst + po_rate:.2f}" if (po_igst + po_rate) > 0 else ""
     
     # Debug logging
     import logging
     logger = logging.getLogger(__name__)
-    logger.info(f"PO Price calc: igst={po_igst}, rate={po_rate}, price={po_price}, igst_raw={po_item.get('igst')}, rate_raw={po_item.get('rate')}")
+    logger.info(f"PO Price calc: igst_raw={po_igst_raw}, rate_raw={po_rate_raw}, igst={po_igst}, rate={po_rate}, price={po_price}")
     
     # If no line item data, fall back to document total
     if not po_price and po.get("po_total_amount", 0) > 0:
